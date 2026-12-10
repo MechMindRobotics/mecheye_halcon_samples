@@ -28,6 +28,7 @@
 <l>    stop()</l>
 <l>endif</l>
 <c></c>
+<l>set_framegrabber_param (AcqHandle, 'grab_timeout', 20000)</l>
 <c>* Set the "[Stream]GevStreamMaxBlockDuration" parameter to 70% of the "grab_timeout" parameter.</c>
 <c>* The "[Stream]GevStreamMaxBlockDuration" parameter defines the maximum transmission time for a data block in microseconds.</c>
 <l>get_framegrabber_param (AcqHandle, 'grab_timeout', grabTimeout)</l>

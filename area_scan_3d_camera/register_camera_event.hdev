@@ -84,6 +84,7 @@
 <l>catch (Exception)</l>
 <l>endtry</l>
 <c></c>
+<l>set_framegrabber_param (AcqHandle, 'grab_timeout', 20000)</l>
 <c>* Set the "[Stream]GevStreamMaxBlockDuration" parameter to 70% of the "grab_timeout" parameter.</c>
 <c>* The "[Stream]GevStreamMaxBlockDuration" parameter defines the maximum transmission time for a data block in microseconds.</c>
 <l>get_framegrabber_param (AcqHandle, 'grab_timeout', grabTimeout)</l>
@@ -91,8 +92,8 @@
 <c></c>
 <c>* Get the parameter value of "Scan2DExposureMode".</c>
 <l>get_framegrabber_param (AcqHandle, 'Scan2DExposureMode', scan2DExposureMode)</l>
-<c>* For models that have the "Scan2DPatternRoleExposureMode" and "Scan2DFlashAcquisitionMode" parameters, obtain the parameter values. </c>
-<c>* For those without the parameters, skip the if block and jump to the else block.</c>
+<c>* Obtain the optional "Scan2DPatternRoleExposureMode" and "Scan2DFlashAcquisitionMode" parameter values when available.</c>
+<c>* For models without "Scan2DFlashAcquisitionMode", the flash acquisition behavior is the same as "Fast".</c>
 <l>scan2DPatternRoleExposureMode := ''</l>
 <l>scan2DFlashAcquisitionMode := ''</l>
 <l>try</l>
@@ -104,10 +105,10 @@
 <l>catch (Exception)</l>
 <l>endtry</l>
 <c></c>
-<c>* If the "scan2DExposureMode" or "scan2DPatternRoleExposureMode" is set to "Flash" and the "scan2DFlashAcquisitionMode" is set to "Fast", execute the if block. Otherwise, execute the else block.</c>
+<c>* If the "scan2DExposureMode" or "scan2DPatternRoleExposureMode" is set to "Flash" and the "scan2DFlashAcquisitionMode" is set to "Fast" or unavailable, execute the if block. Otherwise, execute the else block.</c>
 <c>* When the if block is executed, the 2D image is actually part of the 3D data. After acquiring the 3D data, the robot is free to move. During the robot motion, the 2D image can be obtained, thus shortening the acquisition time.</c>
 <c>* When the else block is executed, the camera obtains the 2D image before the 3D data so that the robot remains still before the 2D image acquisition completes.</c>
-<l>if ((scan2DExposureMode == 'Flash' or scan2DPatternRoleExposureMode == 'Flash') and scan2DFlashAcquisitionMode != 'Responsive')</l>
+<l>if ((scan2DExposureMode == 'Flash' or scan2DPatternRoleExposureMode == 'Flash') and (scan2DFlashAcquisitionMode == 'Fast' or scan2DFlashAcquisitionMode == ''))</l>
 <c>    * Set the "DeviceScanType" parameter to "Areascan3D" to obtain the 3D data.</c>
 <l>    set_framegrabber_param (AcqHandle, 'DeviceScanType', 'Areascan3D')</l>
 <c>    * Obtain the available options of the "ComponentSelector" parameter.</c>

@@ -1,8 +1,7 @@
 # Mech-Eye HALCON Samples
 
-Here you can find the HALCON samples for different Mech-Eye products:
+Here you can find the HALCON samples for the Mech-Eye 3D Laser Profiler:
 
-- **area_scan_3d_camera**: samples for Mech-Eye Industrial 3D Camera
 - **profiler**: samples for Mech-Eye 3D Laser Profiler
 
 For more details, please refer to the **README** files therein.
