@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hdevelop file_version="1.2" halcon_version="20.11.1.2">
+<procedure name="main">
+<interface/>
+<body>
+<l># Before using this routine, add the path of the MechMindGenTL.cti file to the GENICAM_GENTL64_PATH or </l>
+<l># GENICAM_GENTL32_PATH environment variables and ensure there is only one entry in these variables.</l>
+<c></c>
+<l>DeviceInfo := 'LNX7030'</l>
+<l>info_framegrabber ('GenICamTL', 'device', Info, DeviceInfos)</l>
+<l>tuple_regexp_select(DeviceInfos, DeviceInfo, MechEyeAIOProfilerInfos)</l>
+<l>dev_inspect_ctrl (MechEyeAIOProfilerInfos)</l>
+<c>* Stop execution if no laser profilers are found.</c>
+<l>if (not |MechEyeAIOProfilerInfos|)</l>
+<l>    stop()</l>
+<l>endif</l>
+<c></c>
+<l>open_framegrabber ('GenICamTL', 0, 0, 0, 0, 0, 0, 'progressive', -1, 'default', -1, 'false', 'default', MechEyeAIOProfilerInfos[0], 0, -1, AcqHandle)</l>
+<c></c>
+<c>* Obtain the available parameter names and firmware version of the laser profiler.</c>
+<l>get_framegrabber_param (AcqHandle, 'available_param_names', ParameterValues)</l>
+<l>get_framegrabber_param (AcqHandle, 'DeviceFirmwareVersion', FirmwareVersion)</l>
+<c></c>
+<l>set_framegrabber_param (AcqHandle, 'grab_timeout', 20000) </l>
+<l>get_framegrabber_param (AcqHandle, 'grab_timeout', grabTimeout)</l>
+<c></c>
+<l>set_framegrabber_param (AcqHandle, 'AcquisitionMode', 'SingleFrame')</l>
+<l>set_framegrabber_param (AcqHandle, 'WorkMode', 'ScanMode') </l>
+<c>* Configure both trigger sources explicitly instead of inheriting the current user set.</c>
+<l>set_framegrabber_param (AcqHandle, 'TriggerSource', 'Software')</l>
+<l>set_framegrabber_param (AcqHandle, 'LineTriggerSource', 'FixedRate')</l>
+<l>get_framegrabber_param (AcqHandle, 'WorkMode', workmode) </l>
+<l>set_framegrabber_param (AcqHandle, 'Scan3dOutputMode', 'CalibratedC_Linescan') </l>
+<l>get_framegrabber_param (AcqHandle, 'Scan3dOutputMode', scan3dOutputMode) </l>
+<c></c>
+<l>get_framegrabber_param (AcqHandle, 'Width', width) </l>
+<l>set_framegrabber_param (AcqHandle, 'Height', 2000) </l>
+<l>get_framegrabber_param (AcqHandle, 'Height', height) </l>
+<c></c>
+<c>* Set the "create_objectmodel3d" parameter to "enable" to create a 3D object model from the acquired profile data.</c>
+<l>set_framegrabber_param (AcqHandle, 'create_objectmodel3d', 'enable')</l>
+<c>* Set the "add_objectmodel3d_overlay_attrib" parameter to "enable" to add an overlay to the 3D object model using the intensity data.</c>
+<l>set_framegrabber_param (AcqHandle, 'add_objectmodel3d_overlay_attrib', 'enable')</l>
+<c></c>
+<l as_id="image_acquisition" as_name="Image Acquisition 01" as_grp="[2,1]" as_ord="1">grab_image_start (AcqHandle, -1)</l>
+<c></c>
+<l>for Index :=1 to 1 by 1 </l>
+<c>    * Set the "TriggerSoftware" parameter to "1" to trigger a single round of data acquisition.</c>
+<c>    * If the processing of "grab_image_start()" has not fully completed, the "TriggerSoftware" parameter may be locked.</c>
+<c>    * Therefore, a for loop with wait is used to make up to 5 attempts at setting the parameter value.</c>
+<l>    for Count :=1 to 5 by 1 </l>
+<l>        wait_seconds(2)</l>
+<l>        try</l>
+<l>            set_framegrabber_param (AcqHandle, 'TriggerSoftware', 1)</l>
+<l>            break</l>
+<l>        catch (Exception)</l>
+<l>            continue</l>
+<l>        endtry </l>
+<l>    endfor   </l>
+<c>    * Stop execution if all 5 attempts failed.</c>
+<l>    if (Count == 5)</l>
+<l>        stop()</l>
+<l>    endif </l>
+<c>    * Asynchronously obtain the data from the laser profiler and store it to the provided variables.</c>
+<l>    grab_data_async(Image, Region, Contours, AcqHandle, -1, ObjectModel3D)   </l>
+<l>    set_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateSelector', 'CoordinateA')</l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateScale', scaleX) </l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateOffset', offsetX)</l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dInvalidDataValue', invalidX)</l>
+<l>    set_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateSelector', 'CoordinateB')</l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateScale', scaleY) </l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateOffset', offsetY)</l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dInvalidDataValue', invalidY)</l>
+<l>    set_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateSelector', 'CoordinateC')</l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateScale', scaleZ) </l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dCoordinateOffset', offsetZ)</l>
+<l>    get_framegrabber_param (AcqHandle, 'ChunkScan3dInvalidDataValue', invalidZ)</l>
+<c>    * Select the "Reflectance" component (intensity data) from the acquired data and store it to the variable "reflectance". </c>
+<l>    select_obj (Image, depthRaw, 1)</l>
+<c>    * Get the width and height of the intensity image and store the values in the variables "reflectanceWidth" and "reflectanceHeight".</c>
+<l>    get_image_size (depthRaw, depthRawWidth, depthRawHeight)</l>
+<c>    * Select the "Range" component (depth data) from the acquired data and store it to the variable "depthRaw".</c>
+<l>    write_image( depthRaw , 'tiff' , 0 , 'depthRaw' )</l>
+<c>    * Set the "ChunkComponentSelector" parameter to "Range" to get the scaling factor and offset for the Z (depth) values. </c>
+<c>    * Clear the 3D object model stored in the variable "ObjectModel3D", preparing it for further processing or storage of new data. </c>
+<c>    </c>
+<l>    get_object_model_3d_params(ObjectModel3D, 'num_points', NumOfPoints)</l>
+<c>    * Check if the number of points is zero. If not, save the point cloud to the "PointCloud" PLY file.</c>
+<l>    if(NumOfPoints != 0)</l>
+<l>        write_object_model_3d (ObjectModel3D, 'ply', 'PointCloud.ply', [], [])</l>
+<l>    endif</l>
+<c>    </c>
+<l>    clear_object_model_3d (ObjectModel3D)</l>
+<l>endfor</l>
+<l as_id="image_acquisition" as_name="Image Acquisition 01" as_grp="[4,1]" as_ord="1">close_framegrabber (AcqHandle)</l>
+</body>
+<docu id="main">
+<parameters/>
+</docu>
+</procedure>
+</hdevelop>

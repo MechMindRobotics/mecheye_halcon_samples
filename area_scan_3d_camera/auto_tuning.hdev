@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hdevelop file_version="1.2" halcon_version="20.11.1.2">
+<procedure name="main">
+<interface/>
+<body>
+<c>* Run full auto tuning or exposure-only tuning through the camera's GenICam interface.</c>
+<c>* The Mech-Eye SDK and camera firmware must be from the same release.</c>
+<c>* AutoTuning is unavailable while Scan3DPartitionProjection is true. Turn off Partition Projection first.</c>
+<l>DeviceInfo := 'MechEye'</l>
+<l>info_framegrabber ('GigEVision2', 'device', Info, DeviceInfos)</l>
+<l>tuple_regexp_select (DeviceInfos, DeviceInfo, MechEyeCameras)</l>
+<l>if (not |MechEyeCameras|)</l>
+<l>    throw ('No matching Mech-Eye camera was found.')</l>
+<l>endif</l>
+<l>open_framegrabber ('GigEVision2', 1, 1, 0, 0, 0, 0, 'default', -1, 'default', -1, 'false', 'default', MechEyeCameras[0], 0, -1, AcqHandle)</l>
+<l>get_framegrabber_param (AcqHandle, 'available_param_names', ParameterNames)</l>
+<l>if (find(ParameterNames, 'Scan3DPartitionProjection') != -1)</l>
+<l>    get_framegrabber_param (AcqHandle, 'Scan3DPartitionProjection', PartitionProjectionOn)</l>
+<l>    if (PartitionProjectionOn)</l>
+<l>        close_framegrabber (AcqHandle)</l>
+<l>        throw ('AutoTuning is unavailable while Partition Projection is on. Set Scan3DPartitionProjection to false and retry.')</l>
+<l>    endif</l>
+<l>endif</l>
+<l>if (find(ParameterNames, 'AutoTuning') == -1 or find(ParameterNames, 'AutoTuningWorkflow') == -1)</l>
+<l>    close_framegrabber (AcqHandle)</l>
+<l>    throw ('AutoTuning is unavailable. Turn off Scan3DPartitionProjection if Partition Projection is on, or upgrade Mech-Eye SDK and the camera firmware to matching versions.')</l>
+<l>endif</l>
+<c>* Select the workflow. Use 'AutoExposureOnly' to preserve coding and post-processing.</c>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningWorkflow', 'FullAutoTuning')</l>
+<c>* Select the exposure and post-processing effects. The latter is ignored by exposure-only.</c>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningExposureEffect', 'ExposurePriority')</l>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningPostProcessEffect', 'Completeness')</l>
+<c>* Use the full image. Set X, Y, Width and Height to a valid rectangle for a smaller ROI.</c>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningROIX', 0)</l>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningROIY', 0)</l>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningROIWidth', 0)</l>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuningROIHeight', 0)</l>
+<l>set_framegrabber_param (AcqHandle, 'AutoTuning', 1)</l>
+<c>* The command runs asynchronously while the camera captures and evaluates candidates.</c>
+<l>count_seconds (Start)</l>
+<l>AutoTuningStatus := 'Running'</l>
+<l>while (AutoTuningStatus == 'Running')</l>
+<l>    wait_seconds (0.5)</l>
+<l>    get_framegrabber_param (AcqHandle, 'AutoTuningStatus', AutoTuningStatus)</l>
+<l>    count_seconds (Now)</l>
+<l>    if ((Now - Start) &gt; 120)</l>
+<l>        break</l>
+<l>    endif</l>
+<l>endwhile</l>
+<l>if (AutoTuningStatus != 'Succeeded')</l>
+<l>    close_framegrabber (AcqHandle)</l>
+<l>    throw ('Auto tuning failed or timed out. If Scan3DPartitionProjection is true, turn off Partition Projection and retry; otherwise check the camera log.')</l>
+<l>endif</l>
+<c>* The selected workflow result is now applied. Exposure-only preserves coding and post-processing.</c>
+<l>set_framegrabber_param (AcqHandle, 'DeviceScanType', 'Areascan3D')</l>
+<l>set_framegrabber_param (AcqHandle, 'ComponentSelector', 'Range')</l>
+<l>set_framegrabber_param (AcqHandle, 'PixelFormat', 'Coord3D_ABC16')</l>
+<l>set_framegrabber_param (AcqHandle, 'create_objectmodel3d', 'enable')</l>
+<l>set_framegrabber_param (AcqHandle, 'grab_timeout', 20000)</l>
+<l>grab_data (Image, Region, Contours, AcqHandle, ObjectModel3D)</l>
+<l>close_framegrabber (AcqHandle)</l>
+</body>
+<docu id="main">
+<parameters/>
+</docu>
+</procedure>
+</hdevelop>
