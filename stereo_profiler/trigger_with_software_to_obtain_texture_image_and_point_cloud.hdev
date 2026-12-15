@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hdevelop file_version="1.2" halcon_version="20.11.1.2">
+<procedure name="main">
+<interface/>
+<body>
+<l># Before using this routine, add the path of the MechMindGenTL.cti file to the GENICAM_GENTL64_PATH or </l>
+<l># GENICAM_GENTL32_PATH environment variables and ensure there is only one entry in these variables.</l>
+<c></c>
+<l>DeviceInfo := 'Range'</l>
+<l>info_framegrabber ('GenICamTL', 'device', Info, DeviceInfos)</l>
+<l>tuple_regexp_select(DeviceInfos, DeviceInfo, MechEyeRangeCameraInfos)</l>
+<l>dev_inspect_ctrl (MechEyeRangeCameraInfos)</l>
+<c>* Stop execution if no laser profilers are found.</c>
+<l>if (not |MechEyeRangeCameraInfos|)</l>
+<l>    stop()</l>
+<l>endif</l>
+<c></c>
+<l>open_framegrabber ('GenICamTL', 0, 0, 0, 0, 0, 0, 'progressive', -1, 'default', -1, 'false', 'default', MechEyeRangeCameraInfos[0], 0, -1, AcqHandle)</l>
+<c></c>
+<c>* Obtain the available parameter names and firmware version of the laser profiler.</c>
+<l>get_framegrabber_param (AcqHandle, 'available_param_names', ParameterValues)</l>
+<l>get_framegrabber_param (AcqHandle, 'DeviceFirmwareVersion', FirmwareVersion)</l>
+<c></c>
+<l>set_framegrabber_param (AcqHandle, 'grab_timeout', 20000) </l>
+<l>get_framegrabber_param (AcqHandle, 'grab_timeout', grabTimeout)</l>
+<c></c>
+<l>set_framegrabber_param (AcqHandle, 'AcquisitionMode', 'Continuous')</l>
+<l>set_framegrabber_param (AcqHandle, 'AcquisitionPreset', 'Data3DWithTexture') </l>
+<l>set_framegrabber_param (AcqHandle, 'TriggerSource', 'Software') </l>
+<c></c>
+<c></c>
+<l>get_framegrabber_param (AcqHandle, 'Width', width) </l>
+<l>set_framegrabber_param (AcqHandle, 'ZNear', 1000) </l>
+<l>set_framegrabber_param (AcqHandle, 'ZFar', 3000) </l>
+<l>set_framegrabber_param (AcqHandle, 'ScanTime', 2000) </l>
+<c></c>
+<l>get_framegrabber_param (AcqHandle, 'ScanLineCount', scanLineCount) </l>
+<c></c>
+<c>* Set the "create_objectmodel3d" parameter to "enable" to create a 3D object model from the acquired profile data.</c>
+<l>set_framegrabber_param (AcqHandle, 'create_objectmodel3d', 'enable')</l>
+<c></c>
+<c>* Set the delay between packets in nanoseconds. 0 adds no delay.</c>
+<c>* If packets are lost, try increasing the delay (for example, 10000 = 10 us).</c>
+<c>* A larger delay increases frame transfer time.</c>
+<l>set_framegrabber_param (AcqHandle, 'GevSCPD', 0)</l>
+<c></c>
+<l>grab_image_start (AcqHandle, -1)</l>
+<c></c>
+<c>* Increase the upper loop limit to capture more frames.</c>
+<l>for Index :=1 to 1 by 1 </l>
+<c>    * Set the "TriggerSoftware" parameter to "1" to trigger a single round of data acquisition.</c>
+<c>    * If the processing of "grab_image_start()" has not fully completed, the "TriggerSoftware" parameter may be locked.</c>
+<c>    * Therefore, a for loop with wait is used to make up to 5 attempts at setting the parameter value.</c>
+<l>    for Count :=1 to 5 by 1 </l>
+<l>        wait_seconds(2)</l>
+<l>        try</l>
+<l>            set_framegrabber_param (AcqHandle, 'TriggerSoftware', 1)</l>
+<l>            break</l>
+<l>        catch (Exception)</l>
+<l>            continue</l>
+<l>        endtry </l>
+<l>    endfor   </l>
+<c>    * Stop execution if all 5 attempts failed.</c>
+<l>    if (Count == 5)</l>
+<l>        stop()</l>
+<l>    endif </l>
+<c>    * Asynchronously obtain the data from the laser profiler and store it to the provided variables.</c>
+<l>    grab_data_async(Image, Region, Contours, AcqHandle, -1, ObjectModel3D) </l>
+<l>    select_obj (Image, texture, 4)</l>
+<l>    get_image_size (texture, textureWidth, textureHeight)</l>
+<l>    write_image(texture , 'bmp' , 0 , 'texture')</l>
+<c></c>
+<l>    get_object_model_3d_params(ObjectModel3D, 'num_points', NumOfPoints)</l>
+<c>    * Check if the number of points is zero. If not, save the point cloud to the "PointCloudInM" PLY file.</c>
+<l>    if(NumOfPoints != 0)</l>
+<l>        write_object_model_3d (ObjectModel3D, 'ply', 'PointCloudInM.ply', [], [])</l>
+<c>        * Convert the point cloud from meters to millimeters and save it to another PLY file.</c>
+<l>        scaleFactor := 1000</l>
+<l>        hom_mat3d_identity (HomMat3DIdentity)</l>
+<l>        hom_mat3d_scale (HomMat3DIdentity, scaleFactor, scaleFactor, scaleFactor, 0, 0, 0, HomMat3DUniform)</l>
+<l>        affine_trans_object_model_3d (ObjectModel3D, HomMat3DUniform, ObjectModel3DUniformScaled)</l>
+<l>        write_object_model_3d (ObjectModel3DUniformScaled, 'ply', 'PointCloudInMM.ply', [], [])</l>
+<l>    endif</l>
+<c>    </c>
+<l>    clear_object_model_3d (ObjectModel3D)</l>
+<l>endfor</l>
+<l>close_framegrabber (AcqHandle)</l>
+</body>
+<docu id="main">
+<parameters/>
+</docu>
+</procedure>
+</hdevelop>

@@ -39,6 +39,8 @@ This section describes the method for connecting to a specific camera. This meth
 
 ## Description of Samples
 
+* **auto_tuning**:
+  Run full auto tuning or exposure-only tuning through GenICam. Select the workflow, ROI, exposure effect, and (for full auto tuning) point-cloud post-processing effect; verify the command result; and capture a 3D frame using the applied parameters. Turn off `Scan3DPartitionProjection` first; AutoTuning is unavailable while Partition Projection is active.
 * [connect_to_camera_and_capture_images](https://github.com/MechMindRobotics/mecheye_halcon_samples/tree/master/area_scan_3d_camera/connect_to_camera_and_capture_images.hdev):  
   Connect to the camera, adjust camera parameters, and acquire the 2D image and point cloud.
 * [configure_camera_ip_address](https://github.com/MechMindRobotics/mecheye_halcon_samples/tree/master/area_scan_3d_camera/configure_camera_ip_address.hdev):  
